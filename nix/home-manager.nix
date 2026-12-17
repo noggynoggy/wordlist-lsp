@@ -2,8 +2,8 @@
 # home-manager's Helix module (programs.helix.languages).
 #
 # Requires home-manager's helix module to be imported and enabled
-# (programs.helix.enable = true); the language-server entry below only
-# exists with that option set.
+# (programs.helix.enable = true); the language-server entry below lives
+# there, so enabling this module without it fails evaluation.
 { config, lib, pkgs, ... }:
 let
   cfg = config.programs.wordaid-lsp;
@@ -48,31 +48,20 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable (lib.mkMerge [
-    {
-      home.packages = [ cfg.package ];
+  config = lib.mkIf cfg.enable {
+    home.packages = [ cfg.package ];
 
-      assertions = [
-        {
-          assertion = cfg.languages != [ ];
-          message = "programs.wordaid-lsp.languages must not be empty — pick at least one of \"en\", \"de\".";
-        }
-        {
-          assertion = config.programs.helix.enable or false;
-          message = "programs.wordaid-lsp needs home-manager's helix module: set programs.helix.enable = true and import its module, since the completion server is wired into programs.helix.languages.language-server.";
-        }
-      ];
-    }
+    assertions = [
+      {
+        assertion = cfg.languages != [ ];
+        message = "programs.wordaid-lsp.languages must not be empty — pick at least one of \"en\", \"de\".";
+      }
+    ];
 
-    # Only assigned when home-manager's helix module is actually present,
-    # so the module errors via the assertion above instead of failing on
-    # a nonexistent option path.
-    (lib.mkIf (config.programs.helix.enable or false) {
-      programs.helix.languages.language-server.wordaid = {
-        command = "${pkgs.python3}/bin/python3";
-        args = [ (toString server) (toString wordlist) ]
-          ++ lib.optionals cfg.hideExactMatch [ "--hide-exact" ];
-      };
-    })
-  ]);
+    programs.helix.languages.language-server.wordaid = {
+      command = "${pkgs.python3}/bin/python3";
+      args = [ (toString server) (toString wordlist) ]
+        ++ lib.optionals cfg.hideExactMatch [ "--hide-exact" ];
+    };
+  };
 }
