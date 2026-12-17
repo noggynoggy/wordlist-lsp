@@ -48,19 +48,21 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    home.packages = [ cfg.package ];
+  config = lib.mkIf cfg.enable (lib.mkMerge [
+    {
+      home.packages = [ cfg.package ];
 
-    assertions = [
-      {
-        assertion = cfg.languages != [ ];
-        message = "programs.wordaid-lsp.languages must not be empty — pick at least one of \"en\", \"de\".";
-      }
-      {
-        assertion = config.programs.helix.enable or false;
-        message = "programs.wordaid-lsp needs home-manager's helix module: set programs.helix.enable = true and import its module, since the completion server is wired into programs.helix.languages.language-server.";
-      }
-    ];
+      assertions = [
+        {
+          assertion = cfg.languages != [ ];
+          message = "programs.wordaid-lsp.languages must not be empty — pick at least one of \"en\", \"de\".";
+        }
+        {
+          assertion = config.programs.helix.enable or false;
+          message = "programs.wordaid-lsp needs home-manager's helix module: set programs.helix.enable = true and import its module, since the completion server is wired into programs.helix.languages.language-server.";
+        }
+      ];
+    }
 
     # Only assigned when home-manager's helix module is actually present,
     # so the module errors via the assertion above instead of failing on
@@ -72,5 +74,5 @@ in
           ++ lib.optionals cfg.hideExactMatch [ "--hide-exact" ];
       };
     })
-  };
+  ]);
 }
